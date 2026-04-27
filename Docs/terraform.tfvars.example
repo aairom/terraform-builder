@@ -1,0 +1,37 @@
+# Terraform Variables Configuration Example
+# Copy this file to terraform.tfvars and fill in your values
+
+# IBM Cloud API Key (required)
+# Get your API key from: https://cloud.ibm.com/iam/apikeys
+ibmcloud_api_key = "your-ibm-cloud-api-key-here"
+
+# IBM Cloud Region (optional, default: us-south)
+# Available regions: us-south, us-east, eu-gb, eu-de, jp-tok, au-syd, etc.
+region = "us-south"
+
+# Resource Group ID (required)
+# Find your resource group ID in IBM Cloud Console
+# Or use: ibmcloud resource groups
+resource_group_id = "your-resource-group-id-here"
+
+# Tags for all resources (optional)
+tags = ["terraform", "drawio-generated", "development"]
+
+# Component-specific variables (auto-generated based on your diagram)
+# These will be created by the Terraform Builder based on your Draw.io components
+
+# Example VPC name
+# ibm_cloud_vpc_name = "my-vpc"
+
+# Example Watson service names
+# ibm_watsonx_orchestrate_name = "my-watsonx-orchestrate"
+# watsonx_governance_name = "my-watsonx-governance"
+# watsonx_ai_name = "my-watsonx-ai"
+
+# Example service plans
+# ibm_watsonx_orchestrate_plan = "lite"
+# watsonx_governance_plan = "lite"
+# watsonx_ai_plan = "lite"
+
+# Note: The actual variable names will depend on the components in your diagram
+# Check the generated variables.tf file for the complete list of available variables

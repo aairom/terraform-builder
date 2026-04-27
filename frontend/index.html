@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terraform Builder - IBM Cloud Diagram to Terraform</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏗️ Terraform Builder</h1>
+            <p class="subtitle">Convert IBM (and other) Cloud Draw.io Diagrams to Terraform Code</p>
+        </header>
+
+        <div class="upload-section">
+            <!-- Two-Column Layout -->
+            <div class="two-column-layout">
+                <!-- Left Column: Create in Draw.io -->
+                <div class="column-card">
+                    <div class="card-header">
+                        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                        <h2>Create in Draw.io</h2>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-description">Design your IBM Cloud architecture diagram using Draw.io's powerful editor</p>
+                        
+                        <div class="steps-list">
+                            <div class="step-item">
+                                <span class="step-number">1</span>
+                                <div class="step-content">
+                                    <strong>Open Draw.io</strong>
+                                    <p>Click the button below to launch Draw.io in a new tab</p>
+                                </div>
+                            </div>
+                            
+                            <div class="step-item">
+                                <span class="step-number">2</span>
+                                <div class="step-content">
+                                    <strong>Add IBM Cloud Shapes</strong>
+                                    <p>Click "More Shapes" → Search "IBM" → Enable library</p>
+                                </div>
+                            </div>
+                            
+                            <div class="step-item">
+                                <span class="step-number">3</span>
+                                <div class="step-content">
+                                    <strong>Design & Save</strong>
+                                    <p>Create your architecture and save as .drawio file</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <a href="https://app.diagrams.net/" target="_blank" class="btn btn-primary">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                <polyline points="15 3 21 3 21 9"></polyline>
+                                <line x1="10" y1="14" x2="21" y2="3"></line>
+                            </svg>
+                            Open Draw.io
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right Column: Upload Diagram -->
+                <div class="column-card">
+                    <div class="card-header">
+                        <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <h2>Upload Diagram</h2>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-description">Upload your Draw.io diagram to generate Terraform code</p>
+                        
+                        <div class="upload-area" id="uploadArea">
+                            <input type="file" id="fileInput" accept=".drawio,.xml" hidden>
+                            <div class="upload-content">
+                                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <p class="upload-text">Click to upload or drag and drop</p>
+                                <p class="upload-hint">Draw.io files (.drawio, .xml)</p>
+                            </div>
+                        </div>
+                        
+                        <div class="tip-box">
+                            <svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                            <p>Example diagram: <code>_diagrams/d1.drawio</code></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Provider Selection -->
+            <div class="provider-selection">
+                <label class="provider-label">
+                    <span class="label-text">Select Cloud Provider:</span>
+                    <div class="provider-dropdown-wrapper">
+                        <select id="providerSelect" class="provider-dropdown">
+                            <option value="ibm">🔷 IBM Cloud</option>
+                            <option value="azure">☁️ Microsoft Azure</option>
+                            <option value="google">🌐 Google Cloud</option>
+                            <option value="aws">📦 Amazon Web Services</option>
+                            <option value="kubernetes">⎈ Kubernetes</option>
+                            <option value="terraform">🔧 Terraform Cloud</option>
+                            <option value="instana">📊 Instana</option>
+                            <option value="vault">🔐 HashiCorp Vault</option>
+                            <option value="turbonomic">⚡ Turbonomic</option>
+                            <option value="other">🔗 Other (Custom Provider)</option>
+                        </select>
+                    </div>
+                </label>
+                
+                <!-- Custom Provider URL Input (hidden by default) -->
+                <div id="customProviderSection" class="custom-provider-section" style="display: none;">
+                    <label class="custom-provider-label">
+                        <span class="label-text">Provider GitHub URL:</span>
+                        <input
+                            type="text"
+                            id="customProviderUrl"
+                            class="custom-provider-input"
+                            placeholder="https://github.com/IBM/terraform-provider-turbonomic"
+                        />
+                        <p class="input-hint">Enter the GitHub repository URL for the Terraform provider</p>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button id="generateBtn" class="btn btn-primary btn-large" disabled>
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="16 18 22 12 16 6"></polyline>
+                        <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                    Generate Terraform Code
+                </button>
+                <button id="clearBtn" class="btn btn-secondary btn-large">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+                        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                    Clear All
+                </button>
+            </div>
+        </div>
+
+        <div class="output-section" id="outputSection" style="display: none;">
+            <div class="output-header">
+                <h2>Generated Terraform Code</h2>
+                <div class="output-actions">
+                    <button id="downloadBtn" class="btn btn-secondary">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Download All Files
+                    </button>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" data-tab="main">main.tf</button>
+                <button class="tab" data-tab="variables">variables.tf</button>
+                <button class="tab" data-tab="providers">providers.tf</button>
+            </div>
+
+            <div class="code-container">
+                <button class="copy-btn" id="copyBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    Copy
+                </button>
+                <pre><code id="codeOutput"></code></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

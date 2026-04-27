@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clear All Button Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .pass {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .fail {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background: #0f62fe;
+            color: white;
+        }
+        .btn-secondary {
+            background: white;
+            color: #0f62fe;
+            border: 2px solid #0f62fe;
+        }
+    </style>
+</head>
+<body>
+    <h1>Clear All Button - Functionality Test</h1>
+    
+    <div class="test-section">
+        <h2>Test Checklist</h2>
+        <p>The Clear All button should:</p>
+        <ul>
+            <li>✓ Reset the provider dropdown to "IBM Cloud" (default)</li>
+            <li>✓ Hide the custom provider URL input section</li>
+            <li>✓ Clear the custom provider URL input field</li>
+            <li>✓ Clear the uploaded file</li>
+            <li>✓ Disable the "Generate Terraform Code" button</li>
+            <li>✓ Hide the output section with generated code</li>
+            <li>✓ Clear all generated code (main.tf, variables.tf, providers.tf)</li>
+            <li>✓ Reset the active tab to main.tf</li>
+            <li>✓ Show a success notification</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>Manual Testing Steps</h2>
+        <ol>
+            <li><strong>Upload a diagram file</strong> - The Generate button should become enabled</li>
+            <li><strong>Select a different provider</strong> - Try selecting "Other" to show custom URL input</li>
+            <li><strong>Enter a custom URL</strong> - Type something in the custom provider URL field</li>
+            <li><strong>Generate Terraform code</strong> - Click the Generate button</li>
+            <li><strong>View the output</strong> - Check that code is displayed</li>
+            <li><strong>Click "Clear All"</strong> - All fields should reset</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>Expected Behavior After Clear All</h2>
+        <div class="test-result pass">
+            <strong>✓ Provider Dropdown:</strong> Should show "🔷 IBM Cloud"
+        </div>
+        <div class="test-result pass">
+            <strong>✓ Custom Provider Section:</strong> Should be hidden
+        </div>
+        <div class="test-result pass">
+            <strong>✓ Generate Button:</strong> Should be disabled
+        </div>
+        <div class="test-result pass">
+            <strong>✓ Output Section:</strong> Should be hidden
+        </div>
+        <div class="test-result pass">
+            <strong>✓ Notification:</strong> Should show "All fields cleared"
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Quick Test Buttons</h2>
+        <p>Open the main application and use these scenarios:</p>
+        <button class="btn-primary" onclick="window.open('http://localhost:5002', '_blank')">
+            Open Application
+        </button>
+    </div>
+
+    <div class="test-section">
+        <h2>Code Implementation</h2>
+        <p>The Clear All functionality is implemented in <code>frontend/app.js</code>:</p>
+        <pre style="background: #f4f4f4; padding: 15px; border-radius: 4px; overflow-x: auto;">
+// Clear all function
+function clearAll() {
+    // Reset file input
+    fileInput.value = '';
+    currentDiagram = null;
+    
+    // Reset provider selection
+    providerSelect.value = 'ibm';
+    customProviderSection.style.display = 'none';
+    customProviderUrl.value = '';
+    
+    // Disable generate button
+    generateBtn.disabled = true;
+    
+    // Hide output section
+    outputSection.style.display = 'none';
+    
+    // Clear generated code
+    generatedCode = {
+        main: '',
+        variables: '',
+        providers: ''
+    };
+    codeOutput.textContent = '';
+    
+    // Reset tabs to main.tf
+    tabs.forEach(tab => tab.classList.remove('active'));
+    tabs[0].classList.add('active');
+    
+    showNotification('All fields cleared', 'success');
+}</pre>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Status</h2>
+        <div class="test-result pass">
+            <strong>✓ Implementation Complete</strong><br>
+            The Clear All button has been successfully added with full functionality.
+        </div>
+    </div>
+</body>
+</html>

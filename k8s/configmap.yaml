@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: terraform-builder-config
+  labels:
+    app: terraform-builder
+data:
+  # Application configuration
+  PORT: "5002"
+  DEBUG: "False"
+  PYTHONUNBUFFERED: "1"
+  
+  # Application settings
+  app.config: |
+    # Terraform Builder Configuration
+    # This file contains application-level configuration
+    
+    # Server settings
+    server:
+      host: "0.0.0.0"
+      port: 5002
+      debug: false
+    
+    # CORS settings
+    cors:
+      enabled: true
+      origins: "*"
+    
+    # File upload settings
+    upload:
+      max_file_size: 10485760  # 10MB in bytes
+      allowed_extensions:
+        - .drawio
+        - .xml
+      temp_directory: /tmp
+    
+    # Terraform generation settings
+    terraform:
+      default_provider: ibm
+      supported_providers:
+        - ibm
+        - azure
+        - google
+        - aws
+        - kubernetes
+        - tfe
+      output_directory: /app/output
+    
+    # Logging settings
+    logging:
+      level: INFO
+      format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Made with Bob

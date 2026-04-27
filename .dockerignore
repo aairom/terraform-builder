@@ -1,0 +1,52 @@
+# Git
+.git
+.gitignore
+
+# Documentation
+README.md
+Docs/
+
+# Development files
+.vscode/
+.bob/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+_diagrams/
+_images/
+_sources/
+output/
+scripts/
+
+# Kubernetes
+k8s/
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose.yml

@@ -67,12 +67,34 @@ Open your browser and navigate to:
 http://localhost:5002
 ```
 
-You should see the Terraform Builder interface with the title:
-**"Convert IBM (and other) Cloud Draw.io Diagrams to Terraform Code"**
+You should see the Terraform Builder interface with:
+- **Title**: "🏗️ Terraform Builder"
+- **Subtitle**: "Convert IBM (and other) Cloud Draw.io Diagrams to Terraform Code"
+- **Two columns**: "Create in Draw.io" (left) and "Upload Diagram" (right)
 
-### 2. Select Your Cloud Provider
+### 2. Choose Your Workflow
 
-Choose from 10 supported providers:
+**Option A: Create New Diagram**
+1. Click **"Open Draw.io"** button in the left column
+2. Draw.io opens in a new tab
+3. Create your architecture diagram
+4. Save as `.drawio` file
+5. Return to Terraform Builder and upload the file
+
+**Option B: Upload Existing Diagram**
+1. In the right column, click the upload area or drag-and-drop
+2. Select your `.drawio` or `.xml` file
+3. The file will be loaded
+
+### 3. Try the Example Diagram
+
+1. Locate the example diagram at `_diagrams/d1.drawio`
+2. Drag and drop it onto the upload area in the right column
+3. The file name will appear once uploaded
+
+### 4. Select Your Cloud Provider
+
+Choose from 10 supported providers in the dropdown:
 - 🔷 IBM Cloud (Default)
 - ☁️ Microsoft Azure
 - 🌐 Google Cloud
@@ -84,20 +106,19 @@ Choose from 10 supported providers:
 - ⚡ Turbonomic
 - 🔗 Other (Custom Provider)
 
-### 3. Try the Example Diagram
+### 5. Generate Terraform Code
 
-1. Locate the example diagram at `_diagrams/d1.drawio`
-2. Drag and drop it onto the upload area, or click to browse
-3. Click "Generate Terraform Code"
-4. View the results in the tabbed interface
+1. Click the **"Generate Terraform Code"** button
+2. Wait for processing (usually a few seconds)
+3. The output section will appear with generated files
 
-### 4. Explore the Generated Code
+### 6. Explore the Generated Code
 
 - Use the tabs to switch between `main.tf`, `variables.tf`, and `providers.tf`
 - Click "Copy Code" to copy the current file to clipboard
 - Click "Download All Files" to download all three files at once
 
-### 5. Clear All (Reset)
+### 7. Clear All (Reset)
 
 - Click the "Clear All" button to reset the entire form
 - This clears:

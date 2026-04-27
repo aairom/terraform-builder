@@ -299,36 +299,47 @@ Visit `http://localhost:8080` to access the application.
 
 ## Usage
 
-### Two Ways to Create Diagrams
+### Two Ways to Work with Diagrams
 
-The application offers two convenient methods to work with diagrams:
+The application provides two convenient workflows:
 
-#### Option 1: Create Diagram (Embedded Editor)
+#### Option 1: Create in Draw.io (External Editor)
 
-1. Open the Terraform Builder application
-2. Click on the **"Create Diagram"** tab (default)
-3. Use the embedded Draw.io editor to create your architecture diagram
-4. Add IBM Cloud components from the shape libraries
-5. Click **"Save & Generate"** to export and process your diagram
-6. **Select your cloud provider** (IBM Cloud, Azure, Google Cloud, AWS, Kubernetes, or Terraform Cloud)
-7. Click "Generate Terraform Code"
-8. View the generated Terraform configuration
+1. Open the Terraform Builder application at `http://localhost:5002`
+2. In the left column, click **"Open Draw.io"** button
+3. Draw.io will open in a new browser tab
+4. Create your cloud architecture diagram:
+   - Click "More Shapes" → Search for "IBM" → Enable the IBM Cloud library
+   - Drag and drop cloud components onto the canvas
+   - Connect components to show relationships
+5. Save your diagram as a `.drawio` file (File → Save As)
+6. Return to Terraform Builder and upload your saved diagram
 
-#### Option 2: Upload File
+#### Option 2: Upload Existing Diagram
 
-1. Open the Terraform Builder application
-2. Click on the **"Upload File"** tab
-3. **Select your cloud provider** (IBM Cloud, Azure, Google Cloud, AWS, Kubernetes, or Terraform Cloud)
-4. Click the upload area or drag-and-drop your Draw.io file (.drawio or .xml)
-5. Click "Generate Terraform Code"
-6. View the generated Terraform configuration
+1. Open the Terraform Builder application at `http://localhost:5002`
+2. In the right column, click the upload area or drag-and-drop your `.drawio` or `.xml` file
+3. The diagram will be loaded and ready for processing
 
-### Export and Deploy
+### Generate Terraform Code
 
-1. Review the generated code in the right pane
-2. Switch between main.tf, variables.tf, and providers.tf using the dropdown
-3. Download individual files or all files at once
-4. Use the Terraform files to deploy your infrastructure:
+After uploading your diagram (using either method):
+
+1. **Select your cloud provider** from the dropdown:
+   - IBM Cloud, Azure, Google Cloud, AWS, Kubernetes, Terraform Cloud
+   - Instana, HashiCorp Vault, Turbonomic
+   - Or select "Other" to use a custom provider (see Custom Providers section)
+
+2. **Click "Generate Terraform Code"**
+   - The application will parse your diagram
+   - Terraform files will be generated automatically
+
+3. **Review the generated code**:
+   - Use tabs to switch between `main.tf`, `variables.tf`, and `providers.tf`
+   - Click "Copy Code" to copy the current file to clipboard
+   - Click "Download All Files" to download all three files at once
+
+4. **Deploy your infrastructure**:
 
 ```bash
 # Initialize Terraform

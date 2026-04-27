@@ -29,22 +29,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.2.0] - 2026-04-27
 
 ### Added
-- **Embedded Draw.io Editor**: Users can now create diagrams directly in the browser
-  - Integrated Draw.io editor with full functionality
-  - Real-time diagram creation and editing
-  - Support for IBM Cloud shape libraries
-  - Automatic diagram export and processing
+- **Two-Column Layout**: Redesigned interface with side-by-side workflow options
+  - Left column: "Create in Draw.io" with external editor link
+  - Right column: "Upload Diagram" with drag-and-drop functionality
+  - Clear visual separation of workflows
+  - Step-by-step instructions for creating diagrams
   
-- **Dual Input Mode**: Tab-based interface for choosing input method
-  - "Create Diagram" tab: Use embedded Draw.io editor
-  - "Upload File" tab: Upload existing .drawio or .xml files
-  - Seamless switching between modes
-  - Persistent state management
+- **External Draw.io Integration**: Quick access to Draw.io editor
+  - "Open Draw.io" button launches editor in new tab
+  - Detailed instructions for adding IBM Cloud shapes
+  - Seamless workflow between Draw.io and Terraform Builder
 
 ### Changed
-- Redesigned upload section with tabbed interface
-- Enhanced user experience with visual feedback
-- Updated documentation with new workflow options
+- Redesigned upload section with two-column card layout
+- Enhanced user experience with visual icons and clear instructions
+- Updated documentation to reflect actual application interface
+- Improved visual hierarchy and information architecture
 
 ### Technical Details
 - **Frontend Changes**:

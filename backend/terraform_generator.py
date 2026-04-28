@@ -1,3 +1,4 @@
+# terraform_generator.py - Generates Terraform code from parsed diagrams
 """
 Terraform Code Generator for IBM Cloud Resources
 Generates Terraform configuration files from parsed Draw.io diagrams

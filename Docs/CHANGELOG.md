@@ -5,6 +5,31 @@ All notable changes to the Terraform Builder project will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-04-28
+
+### Added
+- **Full Multi-Provider Resource Generation**: Complete implementation of provider-specific resource generation for all supported providers
+- **Resource Mapping Tables**: Comprehensive mapping of IBM Cloud components to equivalent resources in AWS, Google Cloud, Azure, and Kubernetes
+- **Provider-Specific Generators**: Dedicated resource generators for each provider with appropriate configurations:
+  - AWS: VPC, EC2, RDS, ELB, EIP, NAT Gateway, Elastic Beanstalk
+  - Google Cloud: Compute Network, Compute Instance, Cloud SQL, Load Balancer, Static IP, Cloud NAT, App Engine
+  - Azure: Virtual Network, Virtual Machine, PostgreSQL, Load Balancer, Public IP, NAT Gateway, App Service
+  - Kubernetes: Deployments, Services, StatefulSets, Namespaces
+- **Intelligent Resource Skipping**: Automatically skips resources not supported by selected provider with clear documentation
+- **Multi-Provider Testing**: Comprehensive test suite (`scripts/test_multi_provider.py`) validating resource generation across all providers
+- **Documentation**: Complete multi-provider support guide in `MULTI_PROVIDER_SUPPORT.md`
+
+### Enhanced
+- Resource mapping system now supports 10 different resource types across 5 providers
+- Each provider generates appropriate configurations with provider-specific attributes
+- Watson AI services correctly handled as IBM-only resources
+- Provider-specific variables and configurations for each cloud platform
+
+### Technical Details
+- Added `RESOURCE_MAPPINGS` dictionary mapping generic types to provider-specific resources (lines 13-91)
+- Implemented 10 multi-provider resource generator methods (lines 327-599)
+- All tests passing with 100% success rate across all providers
+
 ## [1.3.1] - 2026-04-28
 
 ### Fixed

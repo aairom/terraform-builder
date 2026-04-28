@@ -9,6 +9,87 @@ import json
 class TerraformGenerator:
     """Generates Terraform configuration for multiple cloud providers"""
     
+    # Resource type mappings: generic type -> provider-specific resource type
+    RESOURCE_MAPPINGS = {
+        'vpc': {
+            'ibm': 'ibm_is_vpc',
+            'aws': 'aws_vpc',
+            'google': 'google_compute_network',
+            'azure': 'azurerm_virtual_network',
+            'kubernetes': None  # K8s doesn't have VPC concept
+        },
+        'subnet': {
+            'ibm': 'ibm_is_subnet',
+            'aws': 'aws_subnet',
+            'google': 'google_compute_subnetwork',
+            'azure': 'azurerm_subnet',
+            'kubernetes': None
+        },
+        'compute_instance': {
+            'ibm': 'ibm_is_instance',
+            'aws': 'aws_instance',
+            'google': 'google_compute_instance',
+            'azure': 'azurerm_virtual_machine',
+            'kubernetes': 'kubernetes_deployment'
+        },
+        'load_balancer': {
+            'ibm': 'ibm_is_lb',
+            'aws': 'aws_lb',
+            'google': 'google_compute_forwarding_rule',
+            'azure': 'azurerm_lb',
+            'kubernetes': 'kubernetes_service'
+        },
+        'database': {
+            'ibm': 'ibm_database',
+            'aws': 'aws_db_instance',
+            'google': 'google_sql_database_instance',
+            'azure': 'azurerm_postgresql_server',
+            'kubernetes': 'kubernetes_stateful_set'
+        },
+        'resource_group': {
+            'ibm': 'ibm_resource_group',
+            'aws': None,  # AWS uses tags instead
+            'google': 'google_project',
+            'azure': 'azurerm_resource_group',
+            'kubernetes': 'kubernetes_namespace'
+        },
+        'floating_ip': {
+            'ibm': 'ibm_is_floating_ip',
+            'aws': 'aws_eip',
+            'google': 'google_compute_address',
+            'azure': 'azurerm_public_ip',
+            'kubernetes': None
+        },
+        'public_gateway': {
+            'ibm': 'ibm_is_public_gateway',
+            'aws': 'aws_nat_gateway',
+            'google': 'google_compute_router_nat',
+            'azure': 'azurerm_nat_gateway',
+            'kubernetes': None
+        },
+        'app_service': {
+            'ibm': 'ibm_resource_instance',
+            'aws': 'aws_elastic_beanstalk_application',
+            'google': 'google_app_engine_application',
+            'azure': 'azurerm_app_service',
+            'kubernetes': 'kubernetes_deployment'
+        },
+        'watson_service': {
+            'ibm': 'ibm_resource_instance',
+            'aws': None,  # AWS doesn't have Watson equivalent
+            'google': None,  # Google doesn't have Watson equivalent
+            'azure': None,  # Azure doesn't have Watson equivalent
+            'kubernetes': None
+        },
+        'zone': {
+            'ibm': None,  # Organizational only
+            'aws': None,
+            'google': 'google_compute_zone',
+            'azure': None,
+            'kubernetes': None
+        }
+    }
+    
     # Provider configurations
     PROVIDER_CONFIGS = {
         'ibm': {
@@ -128,35 +209,51 @@ class TerraformGenerator:
     
     def _generate_resource(self, component: Dict[str, Any], idx: int) -> Dict[str, Any] | None:
         """Generate a Terraform resource from a component"""
-        generic_type = component.get('type')  # Generic type from parser (vpc, resource_group, watson_service)
+        generic_type = component.get('type')  # Generic type from parser
         name = component.get('name', f'resource_{idx}')
         service = component.get('service')
         
         # Sanitize name for Terraform
         tf_name = self._sanitize_name(name)
         
-        # Map generic types to provider-specific resource types
-        # For IBM provider, generate IBM resources
-        if self.provider == 'ibm':
-            if generic_type == 'vpc':
-                return self._generate_vpc_resource(tf_name, name)
-            elif generic_type == 'watson_service':
-                return self._generate_resource_instance(tf_name, name, service or 'watsonx-ai')
-            elif generic_type == 'resource_group':
-                return self._generate_resource_group(tf_name, name)
-        else:
-            # For non-IBM providers, track that we're skipping IBM-specific components
-            # These generic types (vpc, watson_service, resource_group) are IBM-specific in this context
-            if generic_type in ['vpc', 'watson_service', 'resource_group', 'subnet', 'floating_ip',
-                               'load_balancer', 'public_gateway', 'compute_instance', 'app_service',
-                               'database', 'zone']:
-                if not hasattr(self, 'skipped_resources'):
-                    self.skipped_resources = []
-                self.skipped_resources.append({
-                    'name': name,
-                    'type': generic_type
-                })
-                return None
+        # Get provider-specific resource type from mapping
+        if generic_type not in self.RESOURCE_MAPPINGS:
+            return None
+            
+        provider_resource_type = self.RESOURCE_MAPPINGS[generic_type].get(self.provider)
+        
+        # If this resource type is not supported by the provider, skip it
+        if provider_resource_type is None:
+            if not hasattr(self, 'skipped_resources'):
+                self.skipped_resources = []
+            self.skipped_resources.append({
+                'name': name,
+                'type': generic_type,
+                'reason': f'Not supported by {self.provider} provider'
+            })
+            return None
+        
+        # Generate provider-specific resource based on generic type
+        if generic_type == 'vpc':
+            return self._generate_vpc_resource_multi(tf_name, name, provider_resource_type)
+        elif generic_type == 'subnet':
+            return self._generate_subnet_resource(tf_name, name, provider_resource_type)
+        elif generic_type == 'compute_instance':
+            return self._generate_compute_resource(tf_name, name, provider_resource_type)
+        elif generic_type == 'load_balancer':
+            return self._generate_load_balancer_resource(tf_name, name, provider_resource_type)
+        elif generic_type == 'database':
+            return self._generate_database_resource(tf_name, name, provider_resource_type)
+        elif generic_type == 'resource_group':
+            return self._generate_resource_group_multi(tf_name, name, provider_resource_type)
+        elif generic_type == 'floating_ip':
+            return self._generate_floating_ip_resource(tf_name, name, provider_resource_type)
+        elif generic_type == 'public_gateway':
+            return self._generate_gateway_resource(tf_name, name, provider_resource_type)
+        elif generic_type == 'app_service':
+            return self._generate_app_service_resource(tf_name, name, provider_resource_type)
+        elif generic_type == 'watson_service':
+            return self._generate_watson_service_resource(tf_name, name, service or '', provider_resource_type)
         
         return None
     
@@ -204,6 +301,14 @@ class TerraformGenerator:
             'default': 'lite'
         }
         
+        service_map = {
+            'watsonx-orchestrate': 'watsonx-orchestrate',
+            'watsonx-governance': 'watsonx-governance',
+            'watsonx-ai': 'watsonx-ai'
+        }
+        
+        service_name = service_map.get(service, service)
+        
         return {
             'type': 'ibm_resource_instance',
             'name': tf_name,
@@ -216,6 +321,282 @@ class TerraformGenerator:
                 'tags': ['var.tags']
             }
         }
+    
+    # Multi-provider resource generators
+    
+    def _generate_vpc_resource_multi(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate VPC/Network resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} network',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        # Provider-specific configurations
+        if self.provider == 'ibm':
+            config['resource_group'] = 'var.resource_group_id'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'aws':
+            config['cidr_block'] = '"10.0.0.0/16"'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'google':
+            config['project'] = 'var.project_id'
+            config['auto_create_subnetworks'] = 'false'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+            config['address_space'] = '["10.0.0.0/16"]'
+            config['tags'] = 'var.tags'
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_subnet_resource(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate subnet resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} subnet',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            config['vpc'] = 'ibm_is_vpc.main.id'
+            config['zone'] = '"us-south-1"'
+            config['ipv4_cidr_block'] = '"10.0.1.0/24"'
+        elif self.provider == 'aws':
+            config['vpc_id'] = 'aws_vpc.main.id'
+            config['cidr_block'] = '"10.0.1.0/24"'
+            config['availability_zone'] = '"us-east-1a"'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'google':
+            config['network'] = 'google_compute_network.main.id'
+            config['ip_cidr_range'] = '"10.0.1.0/24"'
+            config['region'] = 'var.region'
+        elif self.provider == 'azure':
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+            config['virtual_network_name'] = 'azurerm_virtual_network.main.name'
+            config['address_prefixes'] = '["10.0.1.0/24"]'
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_compute_resource(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate compute instance resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} instance',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            config['profile'] = '"cx2-2x4"'
+            config['image'] = '"r006-14140f94-fcc4-11e9-96e7-a72723715315"'
+            config['zone'] = '"us-south-1"'
+            config['vpc'] = 'ibm_is_vpc.main.id'
+            config['primary_network_interface'] = '{subnet = ibm_is_subnet.main.id}'
+        elif self.provider == 'aws':
+            config['ami'] = '"ami-0c55b159cbfafe1f0"'
+            config['instance_type'] = '"t2.micro"'
+            config['subnet_id'] = 'aws_subnet.main.id'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'google':
+            config['machine_type'] = '"e2-medium"'
+            config['zone'] = '"us-central1-a"'
+            config['boot_disk'] = '{initialize_params {image = "debian-cloud/debian-11"}}'
+            config['network_interface'] = '{network = google_compute_network.main.id, subnetwork = google_compute_subnetwork.main.id}'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+            config['network_interface_ids'] = '[azurerm_network_interface.main.id]'
+            config['vm_size'] = '"Standard_B2s"'
+            config['os_disk'] = '{caching = "ReadWrite", storage_account_type = "Standard_LRS"}'
+        elif self.provider == 'kubernetes':
+            config['metadata'] = '{name = var.%s_name, namespace = var.namespace}' % tf_name
+            config['spec'] = '{replicas = 2, selector {match_labels = {app = var.%s_name}}, template {metadata {labels = {app = var.%s_name}}, spec {container {name = var.%s_name, image = "nginx:latest"}}}}' % (tf_name, tf_name, tf_name)
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_load_balancer_resource(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate load balancer resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} load balancer',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            config['subnets'] = '[ibm_is_subnet.main.id]'
+        elif self.provider == 'aws':
+            config['load_balancer_type'] = '"application"'
+            config['subnets'] = '[aws_subnet.main.id]'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'google':
+            config['ip_protocol'] = '"TCP"'
+            config['port_range'] = '"80"'
+            config['target'] = 'google_compute_target_pool.main.self_link'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+        elif self.provider == 'kubernetes':
+            config['metadata'] = '{name = var.%s_name, namespace = var.namespace}' % tf_name
+            config['spec'] = '{type = "LoadBalancer", selector = {app = "myapp"}, port {port = 80, target_port = 8080}}'
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_database_resource(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate database resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} database',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            config['service'] = '"databases-for-postgresql"'
+            config['plan'] = '"standard"'
+            config['location'] = 'var.region'
+            config['resource_group_id'] = 'var.resource_group_id'
+        elif self.provider == 'aws':
+            config['engine'] = '"postgres"'
+            config['engine_version'] = '"14.7"'
+            config['instance_class'] = '"db.t3.micro"'
+            config['allocated_storage'] = '20'
+            config['username'] = '"admin"'
+            config['password'] = '"changeme"'
+            config['skip_final_snapshot'] = 'true'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'google':
+            config['database_version'] = '"POSTGRES_14"'
+            config['region'] = 'var.region'
+            config['settings'] = '{tier = "db-f1-micro"}'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+            config['sku_name'] = '"B_Gen5_1"'
+            config['version'] = '"11"'
+            config['administrator_login'] = '"psqladmin"'
+            config['administrator_login_password'] = '"H@Sh1CoR3!"'
+        elif self.provider == 'kubernetes':
+            config['metadata'] = '{name = var.%s_name, namespace = var.namespace}' % tf_name
+            config['spec'] = '{replicas = 1, selector {match_labels = {app = "database"}}, template {metadata {labels = {app = "database"}}, spec {container {name = "postgres", image = "postgres:14"}}}}'
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_resource_group_multi(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate resource group/namespace for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} resource group',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            pass  # IBM resource group only needs name
+        elif self.provider == 'google':
+            config['project_id'] = f'var.{tf_name}_name'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+        elif self.provider == 'kubernetes':
+            config['metadata'] = '{name = var.%s_name}' % tf_name
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_floating_ip_resource(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate floating/elastic IP resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} IP',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            config['zone'] = '"us-south-1"'
+        elif self.provider == 'aws':
+            config['vpc'] = 'true'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'google':
+            config['region'] = 'var.region'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+            config['allocation_method'] = '"Static"'
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_gateway_resource(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate NAT gateway resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} gateway',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            config['vpc'] = 'ibm_is_vpc.main.id'
+            config['zone'] = '"us-south-1"'
+        elif self.provider == 'aws':
+            config['subnet_id'] = 'aws_subnet.main.id'
+            config['allocation_id'] = 'aws_eip.main.id'
+            config['tags'] = 'var.tags'
+        elif self.provider == 'google':
+            config['router'] = 'google_compute_router.main.name'
+            config['region'] = 'var.region'
+            config['nat_ip_allocate_option'] = '"AUTO_ONLY"'
+            config['source_subnetwork_ip_ranges_to_nat'] = '"ALL_SUBNETWORKS_ALL_IP_RANGES"'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_app_service_resource(self, tf_name: str, display_name: str, resource_type: str) -> Dict[str, Any]:
+        """Generate application service resource for any provider"""
+        self.variables[f'{tf_name}_name'] = {
+            'description': f'Name for the {display_name} application',
+            'type': 'string',
+            'default': display_name
+        }
+        
+        config = {'name': f'var.{tf_name}_name'}
+        
+        if self.provider == 'ibm':
+            config['service'] = '"cloud-object-storage"'
+            config['plan'] = '"lite"'
+            config['location'] = 'var.region'
+        elif self.provider == 'aws':
+            config['description'] = f'"{display_name} application"'
+        elif self.provider == 'google':
+            config['location_id'] = 'var.region'
+        elif self.provider == 'azure':
+            config['location'] = 'var.location'
+            config['resource_group_name'] = 'azurerm_resource_group.main.name'
+            config['app_service_plan_id'] = 'azurerm_app_service_plan.main.id'
+        elif self.provider == 'kubernetes':
+            config['metadata'] = '{name = var.%s_name, namespace = var.namespace}' % tf_name
+            config['spec'] = '{replicas = 3, selector {match_labels = {app = var.%s_name}}, template {metadata {labels = {app = var.%s_name}}, spec {container {name = var.%s_name, image = "nginx:latest", port {container_port = 80}}}}}' % (tf_name, tf_name, tf_name)
+        
+        return {'type': resource_type, 'name': tf_name, 'config': config}
+    
+    def _generate_watson_service_resource(self, tf_name: str, display_name: str, service: str, resource_type: str) -> Dict[str, Any] | None:
+        """Generate Watson service resource (IBM only)"""
+        if self.provider != 'ibm':
+            return None
+            
+        return self._generate_resource_instance(tf_name, display_name, service or 'watsonx-ai')
     
     def _generate_resource_group(self, tf_name: str, display_name: str) -> Dict[str, Any]:
         """Generate resource group configuration"""

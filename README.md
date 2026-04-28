@@ -2,9 +2,13 @@
 
 Convert IBM (and other) Cloud Draw.io diagrams to Terraform Infrastructure as Code automatically.
 
+> **✨ New in v1.3.0**: Full multi-provider support! Generate provider-specific Terraform configurations for AWS, Google Cloud, Azure, and more from IBM Cloud diagrams. See [Multi-Provider Support Documentation](Docs/MULTI_PROVIDER_SUPPORT.md) for details.
+
+> **🐛 Fixed in v1.3.1** (2026-04-28): Resolved critical provider contamination bug where non-IBM providers incorrectly generated IBM resources. All providers now work correctly without cross-provider contamination. See [Bug Fix Documentation](Docs/BUG_FIX_PROVIDER_CONTAMINATION.md) for details.
+
 ## Overview
 
-Terraform Builder is a web-based application that parses IBM Cloud architecture diagrams created in Draw.io and automatically generates corresponding Terraform configuration files. This tool streamlines the process of translating visual cloud architecture designs into deployable infrastructure code.
+Terraform Builder is a web-based application that parses IBM Cloud architecture diagrams created in Draw.io and automatically generates corresponding Terraform configuration files for multiple cloud providers. The application intelligently maps IBM Cloud diagram shapes to equivalent resources in AWS, Google Cloud, Azure, Kubernetes, and Terraform Cloud, streamlining the process of translating visual cloud architecture designs into deployable infrastructure code across different platforms.
 
 ## Features
 

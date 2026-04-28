@@ -1,3 +1,4 @@
+# app.py - Main Flask application for the Terraform Builder
 """
 Flask Backend for Terraform Builder Application
 Provides API endpoints for parsing Draw.io diagrams and generating Terraform code
@@ -135,6 +136,14 @@ def parse_and_generate():
         if custom_provider_url and gen.custom_provider_config:
             response_data['custom_provider'] = gen.custom_provider_config
         
+        # Add warning if IBM components detected with non-IBM provider
+        if provider != 'ibm' and hasattr(gen, 'skipped_resources') and gen.skipped_resources:
+            response_data['warning'] = {
+                'message': f'This diagram contains {len(gen.skipped_resources)} IBM Cloud-specific component(s) that were not generated for the {provider.upper()} provider.',
+                'suggestion': 'Consider selecting "IBM Cloud" as the provider to generate these resources.',
+                'skipped_count': len(gen.skipped_resources)
+            }
+        
         return jsonify(response_data)
     
     except Exception as e:
@@ -166,6 +175,111 @@ def diagram_preview():
             'content': content,
             'preview_available': True
         })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/save-files', methods=['POST'])
+def save_files():
+    """Save generated Terraform files to timestamped output folder"""
+    try:
+        from datetime import datetime
+        import shutil
+        
+        data = request.json
+        files = data.get('files', {})
+        diagram_name = data.get('diagram_name', 'diagram')
+        
+        if not files:
+            return jsonify({'error': 'No files provided'}), 400
+        
+        # Remove file extension from diagram name
+        diagram_name = diagram_name.replace('.drawio', '').replace('.xml', '')
+        
+        # Create timestamp
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        
+        # Create output directory structure
+        output_base = 'output'
+        output_dir = os.path.join(output_base, f"{diagram_name}_{timestamp}")
+        
+        # Create directory if it doesn't exist
+        os.makedirs(output_dir, exist_ok=True)
+        
+        # Save each file
+        saved_files = []
+        for filename, content in files.items():
+            file_path = os.path.join(output_dir, filename)
+            with open(file_path, 'w') as f:
+                f.write(content)
+            saved_files.append(file_path)
+        
+        return jsonify({
+            'success': True,
+            'output_dir': output_dir,
+            'files': saved_files,
+            'message': f'Files saved to {output_dir}'
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/save-and-zip-files', methods=['POST'])
+def save_and_zip_files():
+    """Save generated Terraform files to timestamped output folder and return as ZIP"""
+    try:
+        from datetime import datetime
+        import shutil
+        import zipfile
+        from io import BytesIO
+        from flask import send_file
+        
+        data = request.json
+        files = data.get('files', {})
+        diagram_name = data.get('diagram_name', 'diagram')
+        
+        if not files:
+            return jsonify({'error': 'No files provided'}), 400
+        
+        # Remove file extension from diagram name
+        diagram_name = diagram_name.replace('.drawio', '').replace('.xml', '')
+        
+        # Create timestamp
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        folder_name = f"{diagram_name}_{timestamp}"
+        
+        # Create output directory structure
+        output_base = 'output'
+        output_dir = os.path.join(output_base, folder_name)
+        
+        # Create directory if it doesn't exist
+        os.makedirs(output_dir, exist_ok=True)
+        
+        # Save each file to disk
+        for filename, content in files.items():
+            file_path = os.path.join(output_dir, filename)
+            with open(file_path, 'w') as f:
+                f.write(content)
+        
+        # Create ZIP file in memory
+        zip_buffer = BytesIO()
+        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+            for filename, content in files.items():
+                # Add files to ZIP with folder structure
+                zip_file.writestr(f"{folder_name}/{filename}", content)
+        
+        zip_buffer.seek(0)
+        zip_name = f"{folder_name}.zip"
+        
+        # Create response with ZIP file
+        return send_file(
+            zip_buffer,
+            mimetype='application/zip',
+            as_attachment=True,
+            download_name=zip_name
+        )
     
     except Exception as e:
         return jsonify({'error': str(e)}), 500

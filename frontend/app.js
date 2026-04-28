@@ -1,5 +1,7 @@
+// app.js
 // Global variables
 let currentDiagram = null;
+let currentFileName = null;
 let generatedCode = {
     main: '',
     variables: '',
@@ -19,6 +21,9 @@ const tabs = document.querySelectorAll('.tab');
 const providerSelect = document.getElementById('providerSelect');
 const customProviderSection = document.getElementById('customProviderSection');
 const customProviderUrl = document.getElementById('customProviderUrl');
+const uploadedFileName = document.getElementById('uploadedFileName');
+const fileNameText = document.getElementById('fileNameText');
+const removeFileBtn = document.getElementById('removeFileBtn');
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -27,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupButtons();
     setupProviderSelect();
     setupClearButton();
+    setupRemoveFileButton();
 });
 
 // Setup upload area
@@ -73,10 +79,35 @@ function handleFile(file) {
     const reader = new FileReader();
     reader.onload = (e) => {
         currentDiagram = e.target.result;
+        currentFileName = file.name;
         generateBtn.disabled = false;
+        
+        // Show file name
+        fileNameText.textContent = file.name;
+        uploadedFileName.style.display = 'flex';
+        
         showNotification(`File "${file.name}" loaded successfully!`, 'success');
     };
     reader.readAsText(file);
+}
+
+// Setup remove file button
+function setupRemoveFileButton() {
+    removeFileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeUploadedFile();
+    });
+}
+
+// Remove uploaded file
+function removeUploadedFile() {
+    currentDiagram = null;
+    currentFileName = null;
+    fileInput.value = '';
+    generateBtn.disabled = true;
+    uploadedFileName.style.display = 'none';
+    fileNameText.textContent = '';
+    showNotification('File removed', 'info');
 }
 
 // Setup tabs
@@ -121,6 +152,11 @@ function clearAll() {
     // Reset file input
     fileInput.value = '';
     currentDiagram = null;
+    currentFileName = null;
+    
+    // Hide uploaded file name
+    uploadedFileName.style.display = 'none';
+    fileNameText.textContent = '';
     
     // Reset provider selection
     providerSelect.value = 'ibm';
@@ -229,7 +265,12 @@ async function generateTerraform() {
         // Display main.tf by default
         codeOutput.textContent = generatedCode.main;
         
-        showNotification('Terraform code generated successfully!', 'success');
+        // Show warning if IBM components detected with non-IBM provider
+        if (data.warning) {
+            showNotification(`⚠️ ${data.warning.message} ${data.warning.suggestion}`, 'warning', 6000);
+        } else {
+            showNotification('Terraform code generated successfully!', 'success');
+        }
     } catch (error) {
         showNotification(error.message, 'error');
         console.error('[ERROR] Full error:', error);
@@ -264,30 +305,70 @@ function copyCode() {
 }
 
 // Download all files
-function downloadFiles() {
-    const files = [
-        { name: 'main.tf', content: generatedCode.main },
-        { name: 'variables.tf', content: generatedCode.variables },
-        { name: 'providers.tf', content: generatedCode.providers }
-    ];
-    
-    files.forEach(file => {
-        const blob = new Blob([file.content], { type: 'text/plain' });
+async function downloadFiles() {
+    try {
+        // Prepare files data
+        const files = {
+            'main.tf': generatedCode.main,
+            'variables.tf': generatedCode.variables,
+            'providers.tf': generatedCode.providers
+        };
+        
+        // Get diagram name (use current file name or default)
+        const diagramName = currentFileName || 'terraform-config';
+        
+        // Generate timestamp for filename
+        const now = new Date();
+        const timestamp = now.getFullYear().toString() +
+                         (now.getMonth() + 1).toString().padStart(2, '0') +
+                         now.getDate().toString().padStart(2, '0') + '_' +
+                         now.getHours().toString().padStart(2, '0') +
+                         now.getMinutes().toString().padStart(2, '0') +
+                         now.getSeconds().toString().padStart(2, '0');
+        
+        // Remove file extension from diagram name
+        const baseName = diagramName.replace(/\.(drawio|xml)$/, '');
+        const zipFileName = `${baseName}_${timestamp}.zip`;
+        
+        // Call API to save files to timestamped folder and get ZIP
+        const response = await fetch('http://localhost:5002/api/save-and-zip-files', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                files: files,
+                diagram_name: diagramName
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error('Failed to save files');
+        }
+        
+        // Get the ZIP file as blob
+        const blob = await response.blob();
+        
+        // Download the ZIP file
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = file.name;
+        a.download = zipFileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-    });
-    
-    showNotification('Files downloaded successfully!', 'success');
+        
+        // Show success notification
+        showNotification(`✅ Files downloaded as ${zipFileName}`, 'success');
+    } catch (error) {
+        console.error('Error saving files:', error);
+        showNotification('❌ Error saving files: ' + error.message, 'error');
+    }
 }
 
 // Show notification
-function showNotification(message, type = 'info') {
+function showNotification(message, type = 'info', duration = 3000) {
     const notification = document.createElement('div');
     notification.className = `notification notification-${type}`;
     notification.textContent = message;
@@ -303,7 +384,7 @@ function showNotification(message, type = 'info') {
         setTimeout(() => {
             document.body.removeChild(notification);
         }, 300);
-    }, 3000);
+    }, duration);
 }
 
 // Made with Bob

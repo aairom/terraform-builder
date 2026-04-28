@@ -95,6 +95,56 @@ header h1 {
     line-height: 1.6;
 }
 
+/* Uploaded File Name Display */
+.uploaded-file-name {
+    display: none;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: #e8f4fd;
+    border: 1px solid #0f62fe;
+    border-radius: 8px;
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+}
+
+.uploaded-file-name .file-icon {
+    width: 24px;
+    height: 24px;
+    color: #0f62fe;
+    flex-shrink: 0;
+}
+
+.uploaded-file-name span {
+    flex: 1;
+    color: #161616;
+    font-weight: 500;
+    font-size: 0.95rem;
+    word-break: break-all;
+}
+
+.remove-file-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.remove-file-btn:hover {
+    background: rgba(218, 30, 40, 0.1);
+}
+
+.remove-file-btn svg {
+    width: 20px;
+    height: 20px;
+    color: #da1e28;
+}
+
 .steps-list {
     display: flex;
     flex-direction: column;
@@ -502,6 +552,11 @@ code {
 
 .notification-info {
     background: #0f62fe;
+}
+
+.notification-warning {
+    background: #f1c21b;
+    color: #161616;
 }
 
 /* Responsive Design */

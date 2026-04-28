@@ -1,3 +1,4 @@
+# drawio_parser.py - Parser for Draw.io XML files containing IBM Cloud diagrams
 """
 Draw.io XML Parser for IBM Cloud Diagrams
 Parses Draw.io XML files and extracts IBM Cloud components
@@ -7,15 +8,38 @@ from typing import Dict, List, Any
 
 
 class DrawioParser:
-    """Parser for Draw.io XML files containing IBM Cloud diagrams"""
+    """Parser for Draw.io XML files containing cloud diagrams"""
     
-    # Mapping of Draw.io shapes to IBM Cloud resources
-    IBM_CLOUD_SHAPES = {
-        'mxgraph.ibm_cloud.ibm-cloud--vpc': 'ibm_is_vpc',
-        'mxgraph.ibm_cloud.ibm-watsonx--orchestrate': 'ibm_resource_instance',
-        'mxgraph.ibm_cloud.watsonx-governance': 'ibm_resource_instance',
-        'mxgraph.ibm_cloud.watsonx-ai': 'ibm_resource_instance',
-        'mxgraph.ibm_cloud.ibm-cloud': 'ibm_resource_group',
+    # Mapping of Draw.io shapes to generic resource types
+    # These will be converted to provider-specific resources by the generator
+    CLOUD_SHAPES = {
+        # Core Cloud resources
+        'mxgraph.ibm_cloud.ibm-cloud': 'resource_group',
+        'mxgraph.ibm.box;prType=cloud': 'resource_group',
+        
+        # VPC and Networking
+        'mxgraph.ibm_cloud.ibm-cloud--vpc': 'vpc',
+        'mxgraph.ibm.box;prType=vpc': 'vpc',
+        'mxgraph.ibm.vpc': 'vpc',
+        'mxgraph.ibm_cloud.ibm-cloud--subnets': 'subnet',
+        'mxgraph.ibm_cloud.floating-ip': 'floating_ip',
+        'mxgraph.ibm_cloud.load-balancer--vpc': 'load_balancer',
+        'mxgraph.ibm_cloud.network--public': 'public_gateway',
+        
+        # Compute
+        'mxgraph.ibm_cloud.server--proxy': 'compute_instance',
+        'mxgraph.ibm_cloud.application--web': 'app_service',
+        
+        # Storage and Databases
+        'mxgraph.ibm_cloud.data--base': 'database',
+        
+        # Watson Services (IBM-specific, will be skipped for other providers)
+        'mxgraph.ibm_cloud.ibm-watsonx--orchestrate': 'watson_service',
+        'mxgraph.ibm_cloud.watsonx-governance': 'watson_service',
+        'mxgraph.ibm_cloud.watsonx-ai': 'watson_service',
+        
+        # Zones (for organizational purposes)
+        'mxgraph.ibm.box;prType=zone': 'zone',
     }
     
     # Service names for IBM Cloud resources
@@ -101,8 +125,8 @@ class DrawioParser:
         value = cell.get('value', '')
         style = cell.get('style', '')
         
-        # Check if this is an IBM Cloud component
-        for shape_key, resource_type in self.IBM_CLOUD_SHAPES.items():
+        # Check if this is a cloud component
+        for shape_key, resource_type in self.CLOUD_SHAPES.items():
             if shape_key in style:
                 component = self._extract_component(cell_id, value, style, shape_key, resource_type)
                 if component:

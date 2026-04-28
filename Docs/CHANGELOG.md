@@ -5,6 +5,97 @@ All notable changes to the Terraform Builder project will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-04-28
+
+### Fixed
+- **Critical Bug - Provider Contamination**: Fixed issue where non-IBM providers (Google, AWS, Azure, Kubernetes, Terraform Cloud) incorrectly generated IBM resources in output files
+  - **Root Cause**: Type mapping mismatch between parser (generic types: `vpc`, `resource_group`) and generator (IBM-specific types: `ibm_is_vpc`, `ibm_resource_group`)
+  - **Solution**: Modified `_generate_resource()` method to properly map generic types to provider-specific resources
+  - IBM provider: Correctly generates IBM resources from generic types
+  - Non-IBM providers: Skip IBM-specific components with helpful user feedback messages
+  - All 6 providers tested and verified working correctly
+  - See `Docs/BUG_FIX_PROVIDER_CONTAMINATION.md` for detailed analysis
+
+### Added
+- Helpful error messages when IBM Cloud components are detected with non-IBM providers
+- User feedback explaining which resources were skipped and why
+- Comprehensive bug fix documentation
+
+### Technical Details
+- Modified `backend/terraform_generator.py` lines 129-161 for proper type mapping
+- Added skipped resources tracking for user feedback (lines 266-277)
+- Created comprehensive test suite verifying all providers work correctly
+
+## [1.3.0] - 2026-04-28
+
+### Added
+- **Multi-Provider Support**: Full support for generating provider-specific Terraform configurations
+  - AWS resources (VPC, EC2, RDS, ELB, NAT Gateway, etc.)
+  - Google Cloud resources (Compute Network, Compute Instance, Cloud SQL, etc.)
+  - Azure resources (Virtual Network, Virtual Machine, PostgreSQL, Load Balancer, etc.)
+  - Kubernetes resources
+  - Terraform Cloud resources
+- Provider-agnostic resource mapping system
+- Comprehensive documentation in `MULTI_PROVIDER_SUPPORT.md`
+
+### Changed
+- Parser now recognizes IBM Cloud shapes and maps them to generic resource types
+- Generator creates provider-specific resources based on selected provider
+- All providers now generate meaningful Terraform configurations instead of empty files
+
+## [1.2.2] - 2026-04-28
+
+### Fixed
+- **Provider-Specific Resource Generation**: Fixed critical issue where IBM resources were incorrectly generated when non-IBM providers were selected
+  - When Google, AWS, Azure, Kubernetes, or Terraform providers are selected, IBM-specific resources are now properly excluded
+  - The generator now correctly skips `ibm_resource_group`, `ibm_is_vpc`, and `ibm_resource_instance` resources for non-IBM providers
+  - All non-IBM providers now generate clean configuration files with only provider-appropriate settings
+  - IBM provider continues to work correctly with full IBM resource support
+
+### Added
+- **Expanded IBM Cloud Resource Support**: Significantly enhanced parser to recognize many more IBM Cloud components
+  - Added support for VPC subnets (`ibm_is_subnet`)
+  - Added support for floating IPs (`ibm_is_floating_ip`)
+  - Added support for load balancers (`ibm_is_lb`)
+  - Added support for public gateways (`ibm_is_public_gateway`)
+  - Added support for virtual server instances (`ibm_is_instance`)
+  - Added support for databases (`ibm_database`)
+  - Added support for zones (organizational)
+  - Parser now recognizes IBM box containers (`mxgraph.ibm.box`)
+  - Improved detection of network, compute, and storage resources
+
+- **Uploaded File Name Display**: Enhanced UI to show the name of uploaded Draw.io files
+  - File name appears below the upload area after successful upload
+  - Includes a remove button (X) to clear the uploaded file
+  - File name display is automatically cleared when using the "Clear All" button
+  - Improves user feedback and file management
+
+- **Timestamped ZIP Downloads**: Enhanced "Download All Files" functionality
+  - Creates timestamped folders in the `output/` directory on the server
+  - Folder naming format: `{diagram_name}_{YYYYMMDD_HHMMSS}`
+  - Automatically saves all Terraform files (main.tf, variables.tf, providers.tf) to the server folder
+  - Downloads a ZIP file to the browser containing all files in a timestamped folder structure
+  - ZIP file naming: `{diagram_name}_{YYYYMMDD_HHMMSS}.zip`
+  - When extracted, creates the timestamped folder locally with all Terraform files
+  - Provides organized storage both on server and for local downloads
+  - Example server: `output/d3_20260428_095329/`
+  - Example download: `d3_20260428_095329.zip` → extracts to `d3_20260428_095329/` folder
+
+### Technical Details
+- **Code Changes**:
+  - Modified `TerraformGenerator._generate_resource()` method to check provider type before generating IBM resources
+  - Added provider validation logic to prevent cross-provider resource contamination
+  - Ensures generated Terraform files are valid and provider-specific
+  - Added `uploadedFileName` display element with file icon and remove button
+  - Updated `handleFile()` function to show file name after upload
+  - Added `removeUploadedFile()` function for file removal
+  - Updated `clearAll()` function to reset file name display
+  - Created `/api/save-and-zip-files` endpoint in Flask backend
+  - Implemented ZIP file generation using Python's `zipfile` module with in-memory buffer
+  - Fixed HTTP header issue that was causing "Header values must not contain newline characters" error
+  - Updated frontend `downloadFiles()` function to handle ZIP file downloads
+  - ZIP files are created with proper folder structure and downloaded via browser Blob API
+
 ## [1.2.1] - 2026-04-27
 
 ### Added

@@ -42,8 +42,9 @@ Thumbs.db
 # Project specific - folders starting with underscore
 _*/
 
-# Output
-output/
+# Output - ignore contents but keep directory
+output/*
+!output/.gitkeep
 
 # Logs
 *.log

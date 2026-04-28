@@ -128,19 +128,35 @@ class TerraformGenerator:
     
     def _generate_resource(self, component: Dict[str, Any], idx: int) -> Dict[str, Any] | None:
         """Generate a Terraform resource from a component"""
-        resource_type = component.get('type')
+        generic_type = component.get('type')  # Generic type from parser (vpc, resource_group, watson_service)
         name = component.get('name', f'resource_{idx}')
         service = component.get('service')
         
         # Sanitize name for Terraform
         tf_name = self._sanitize_name(name)
         
-        if resource_type == 'ibm_is_vpc':
-            return self._generate_vpc_resource(tf_name, name)
-        elif resource_type == 'ibm_resource_instance':
-            return self._generate_resource_instance(tf_name, name, service or 'watsonx-ai')
-        elif resource_type == 'ibm_resource_group':
-            return self._generate_resource_group(tf_name, name)
+        # Map generic types to provider-specific resource types
+        # For IBM provider, generate IBM resources
+        if self.provider == 'ibm':
+            if generic_type == 'vpc':
+                return self._generate_vpc_resource(tf_name, name)
+            elif generic_type == 'watson_service':
+                return self._generate_resource_instance(tf_name, name, service or 'watsonx-ai')
+            elif generic_type == 'resource_group':
+                return self._generate_resource_group(tf_name, name)
+        else:
+            # For non-IBM providers, track that we're skipping IBM-specific components
+            # These generic types (vpc, watson_service, resource_group) are IBM-specific in this context
+            if generic_type in ['vpc', 'watson_service', 'resource_group', 'subnet', 'floating_ip',
+                               'load_balancer', 'public_gateway', 'compute_instance', 'app_service',
+                               'database', 'zone']:
+                if not hasattr(self, 'skipped_resources'):
+                    self.skipped_resources = []
+                self.skipped_resources.append({
+                    'name': name,
+                    'type': generic_type
+                })
+                return None
         
         return None
     
@@ -247,8 +263,22 @@ class TerraformGenerator:
         ]
         
         # Add resources
-        for resource in self.resources:
-            lines.extend(self._format_resource(resource))
+        if self.resources:
+            for resource in self.resources:
+                lines.extend(self._format_resource(resource))
+                lines.append('')
+        else:
+            # No resources generated - add helpful message
+            lines.append('# No resources generated.')
+            if hasattr(self, 'skipped_resources') and self.skipped_resources:
+                lines.append('# This diagram contains IBM Cloud-specific components that are not')
+                lines.append(f'# supported by the {provider_name} provider.')
+                lines.append('#')
+                lines.append('# Skipped IBM Cloud resources:')
+                for skipped in self.skipped_resources:
+                    lines.append(f'#   - {skipped["name"]} ({skipped["type"]})')
+                lines.append('#')
+                lines.append('# To generate IBM Cloud resources, please select "IBM Cloud" as the provider.')
             lines.append('')
         
         return '\n'.join(lines)
